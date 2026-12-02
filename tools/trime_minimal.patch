@@ -632177,3 +632177,14 @@ index 3fe3fad..d5a5dab 100644
  
  # remove kotlin null checks
  -assumenosideeffects class kotlin.jvm.internal.Intrinsics {
+diff --git a/app/src/main/jni/cmake/Rime.cmake b/app/src/main/jni/cmake/Rime.cmake
+index 841fc0b..4e10e54 100644
+--- a/app/src/main/jni/cmake/Rime.cmake
++++ b/app/src/main/jni/cmake/Rime.cmake
+@@ -31,3 +31,6 @@ target_compile_options(
+ 
+ target_compile_options(
+   rime-octagram-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
++
++target_compile_options(
++  rime-predict-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")

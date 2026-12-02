@@ -6,7 +6,9 @@ param(
     [Parameter(Mandatory)][string] $PunctuationSource,
     [Parameter(Mandatory)][string] $SherpaLicense,
     [Parameter(Mandatory)][string] $Output,
-    [string] $DictionarySource = (Join-Path $PSScriptRoot '../.runtime/release-upstream')
+    [string] $DictionarySource = (Join-Path $PSScriptRoot '../.runtime/release-upstream'),
+    [switch] $Release,
+    [string] $SigningKeystore
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,6 +20,13 @@ $punctuation = (Resolve-Path -LiteralPath $PunctuationSource).Path
 $license = (Resolve-Path -LiteralPath $SherpaLicense).Path
 $outputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 $patch = Join-Path $PSScriptRoot 'trime_minimal.patch'
+$variant = if ($Release) { 'Release' } else { 'Debug' }
+if ($Release) {
+    if (!$SigningKeystore -or !$env:TRIME_RELEASE_STORE_PASSWORD) {
+        throw 'Release requires -SigningKeystore and TRIME_RELEASE_STORE_PASSWORD'
+    }
+    $SigningKeystore = (Resolve-Path -LiteralPath $SigningKeystore).Path
+}
 
 if ((& git -C $source rev-parse HEAD) -ne 'b5cad1a49095a3652e9188982de400ca3a653f37') {
     throw 'Expected upstream Trime v3.3.13'
@@ -68,6 +77,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'trime-assets/minimal-english.ts
 if ($LASTEXITCODE -ne 0) { throw 'Could not stage the built-in Rime profile' }
 
 $originalBuildAbi = $env:BUILD_ABI
+$signingPassword = $env:TRIME_RELEASE_STORE_PASSWORD
 $linkPlaceholders = @{}
 Push-Location $source
 try {
@@ -84,23 +94,43 @@ try {
         [System.IO.File]::WriteAllBytes($path.FullName, [System.IO.File]::ReadAllBytes($resolved))
     }
     $env:BUILD_ABI = 'arm64-v8a'
-    & .\gradlew.bat '-Pandroid.overridePathCheck=true' ':app:testDebugUnitTest' ':app:assembleDebug'
+    $env:TRIME_RELEASE_STORE_PASSWORD = $null
+    & .\gradlew.bat '-Pandroid.overridePathCheck=true' ':app:testDebugUnitTest' (':app:assemble{0}' -f $variant)
     if ($LASTEXITCODE -ne 0) { throw 'Android build or unit test failed' }
 } finally {
     foreach ($path in $linkPlaceholders.Keys) {
         [System.IO.File]::WriteAllBytes($path, $linkPlaceholders[$path])
     }
     $env:BUILD_ABI = $originalBuildAbi
+    $env:TRIME_RELEASE_STORE_PASSWORD = $signingPassword
     Pop-Location
 }
-$apk = Get-ChildItem -LiteralPath (Join-Path $source 'app/build/outputs/apk/debug') -Filter '*arm64-v8a*.apk' |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (!$apk) { throw 'Missing arm64-v8a APK' }
+$apkDir = Join-Path $source "app/build/outputs/apk/$($variant.ToLowerInvariant())"
+$metadata = Get-Content -LiteralPath (Join-Path $apkDir 'output-metadata.json') -Raw | ConvertFrom-Json
+$outputs = @($metadata.elements | Where-Object {
+    $_.filters | Where-Object { $_.filterType -eq 'ABI' -and $_.value -eq 'arm64-v8a' }
+})
+if ($outputs.Count -ne 1) { throw 'Expected exactly one arm64-v8a APK' }
+$apk = Get-Item -LiteralPath (Join-Path $apkDir $outputs[0].outputFile)
 $sdk = $env:ANDROID_HOME
 if (!$sdk) { $sdk = $env:ANDROID_SDK_ROOT }
 if (!$sdk) { throw 'Set ANDROID_HOME for APK verification' }
 $aapt = Join-Path $sdk 'build-tools/37.0.0/aapt2.exe'
 $signer = Join-Path $sdk 'build-tools/37.0.0/apksigner.bat'
+if ($Release) {
+    if (!$apk.Name.EndsWith('-unsigned.apk')) { throw 'Release build must be unsigned before local signing' }
+    $signed = Join-Path $apkDir 'trime-minimal-arm64-signed.apk'
+    $signInputs = @('sign', '--ks', $SigningKeystore, '--ks-type', 'PKCS12',
+        '--ks-key-alias', 'trime-minimal-release', '--ks-pass', 'env:TRIME_RELEASE_STORE_PASSWORD',
+        '--key-pass', 'env:TRIME_RELEASE_STORE_PASSWORD', '--out', $signed, $apk.FullName)
+    & $signer @signInputs
+    if ($LASTEXITCODE -ne 0) { throw 'Release APK signing failed' }
+    $apk = Get-Item -LiteralPath $signed
+    $badging = & $aapt dump badging $apk.FullName
+    if ($LASTEXITCODE -ne 0 -or ($badging -match '^application-debuggable')) {
+        throw 'Release APK must be non-debuggable'
+    }
+}
 & $signer verify $apk.FullName
 if ($LASTEXITCODE -ne 0) { throw 'APK signature did not pass verification' }
 $permissions = & $aapt dump permissions $apk.FullName

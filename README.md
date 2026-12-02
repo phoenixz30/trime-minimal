@@ -13,8 +13,9 @@
 当前安装包为 ARM64（arm64-v8a），Android 清单最低版本为 API 21。仅此架构随本次发行提供。
 
 安装后打开「极简五笔输入法」，按引导启用并选为当前输入法。首次使用语音需要授予麦克风权限。
-同包名、同签名的旧版可覆盖安装。包名 com.osfans.trime.minimal。
-首发安装包为开发签名（debug）预览版。不要清除应用数据来尝试覆盖安装。
+正式版的包名为 com.osfans.trime.minimal，使用专用发布签名。后续同签名正式版可直接覆盖安装。
+
+从 android-20261130 预览版升级时，需要先备份，再卸载预览版并安装正式版。两版签名不同，安卓无法直接覆盖。卸载会清除应用里的剪贴板历史和关联授权，请保留存放在公共目录里的词库原件，并在正式版里重新关联。
 
 更多用法见 [Android 使用说明](android/README.md)。
 
@@ -40,9 +41,10 @@ git clone https://github.com/rime/rime-double-pinyin.git ../trime-dictionaries/d
 - 从 [Sherpa-ONNX 2.0.3](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.3) 下载 sherpa-onnx-static-link-onnxruntime-2.0.3.aar。
 - 下载并解压 [双语 Zipformer Small](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-small-bilingual-zh-en-2023-02-16.tar.bz2)，保留模型文件原名。
 - 按 [Android 构建说明](android/README.md#源码和构建) 准备标点模型目录。下例把语音附件统一放在同级的 trime-models 目录。
+- 正式版需要自有 PKCS12 签名文件，签名密钥别名为 trime-minimal-release。将密码仅设置到当前会话的 TRIME_RELEASE_STORE_PASSWORD 后运行。源码和附件不包含签名密钥。
 
 ~~~powershell
-.\tools\build_trime_minimal.ps1 -TrimeSource ../trime-base -DictionarySource ../trime-dictionaries -SherpaAar ../trime-models/sherpa-onnx-static-link-onnxruntime-2.0.3.aar -ZipformerSource ../trime-models/sherpa-onnx-streaming-zipformer-small-bilingual-zh-en-2023-02-16 -PunctuationSource ../trime-models/punctuation -SherpaLicense ./licenses/Sherpa-ONNX-LICENSE.txt -Output ../trime-output
+.\tools\build_trime_minimal.ps1 -TrimeSource ../trime-base -DictionarySource ../trime-dictionaries -SherpaAar ../trime-models/sherpa-onnx-static-link-onnxruntime-2.0.3.aar -ZipformerSource ../trime-models/sherpa-onnx-streaming-zipformer-small-bilingual-zh-en-2023-02-16 -PunctuationSource ../trime-models/punctuation -SherpaLicense ./licenses/Sherpa-ONNX-LICENSE.txt -Output ../trime-output -Release -SigningKeystore ../signing/trime-minimal-release.p12
 ~~~
 
 脚本会应用补丁、校验模型摘要、运行单元测试并构建 APK。自行构建的 APK 签名会取决于本地签名密钥。

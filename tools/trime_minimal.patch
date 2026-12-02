@@ -1,17 +1,23 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index 76d686e..ba949dc 100644
+index 76d686e..6d02d03 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
-@@ -25,7 +25,7 @@ android {
-         applicationId = "com.osfans.trime"
+@@ -22,11 +22,11 @@ android {
+     buildToolsVersion = "37.0.0"
+ 
+     defaultConfig {
+-        applicationId = "com.osfans.trime"
++        applicationId = "com.osfans.trime.minimal"
          minSdk = 21
          targetSdk = 37
 -        versionCode = 20261101
-+        versionCode = 20261130
-         versionName = "3.3.13"
+-        versionName = "3.3.13"
++        versionCode = 20261202
++        versionName = "1.0.0"
  
          multiDexEnabled = true
-@@ -65,12 +65,12 @@ android {
+         buildConfigField("String", "BUILDER", "\"${project.builder}\"")
+@@ -65,12 +65,10 @@ android {
                      }
                  }
  
@@ -20,14 +26,13 @@ index 76d686e..ba949dc 100644
          }
          debug {
 -            applicationIdSuffix = ".debug"
-+            applicationIdSuffix = ".minimal"
- 
+-
 -            resValue("string", "trime_app_name", "@string/app_name_debug")
 +            resValue("string", "trime_app_name", "@string/minimal_app_name")
          }
          all {
              // remove META-INF/version-control-info.textproto
-@@ -95,6 +95,8 @@ android {
+@@ -95,6 +93,8 @@ android {
          includeInBundle = false
      }
  
@@ -36,7 +41,7 @@ index 76d686e..ba949dc 100644
      packaging {
          resources {
              excludes +=
-@@ -128,6 +130,7 @@ ksp {
+@@ -128,6 +128,7 @@ ksp {
  }
  
  dependencies {
@@ -632160,3 +632165,15 @@ diff --git a/app/src/main/assets/shared/trime.yaml b/app/src/test/resources/them
 similarity index 100%
 rename from app/src/main/assets/shared/trime.yaml
 rename to app/src/test/resources/themes/trime.yaml
+diff --git a/app/proguard-rules.pro b/app/proguard-rules.pro
+index 3fe3fad..d5a5dab 100644
+--- a/app/proguard-rules.pro
++++ b/app/proguard-rules.pro
+@@ -10,6 +10,7 @@
+ 
+ # Keep JNI interface
+ -keep class com.osfans.trime.core.* { *; }
++-keep class com.k2fsa.sherpa.onnx.** { *; }
+ 
+ # remove kotlin null checks
+ -assumenosideeffects class kotlin.jvm.internal.Intrinsics {

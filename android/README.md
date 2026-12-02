@@ -16,6 +16,8 @@
 
 在项目根目录运行 `tools/build_trime_minimal.ps1`，传入干净的同文源码目录、Sherpa-ONNX AAR、已解压的中英双语 Zipformer 文件目录、`-PunctuationSource` 标点模型目录和输出目录。先准备 Temurin 25、同文原版构建所需的 Android SDK、NDK、CMake、Git 和 Python。建议将构建目录放在纯 ASCII 路径。同文源码须已检出 `b5cad1a49095a3652e9188982de400ca3a653f37` 且已初始化递归子模块。
 
+正式 APK 加上 `-Release -SigningKeystore <本地 PKCS12 路径>`，密钥别名为 `trime-minimal-release`。构建前在当前 PowerShell 会话设置环境变量 `TRIME_RELEASE_STORE_PASSWORD`，构建后清除该变量。签名密钥和密码不得放入源码包。
+
 构建从 `-DictionarySource` 指定目录下的 `wubi`、`pinyin`、`double` 上游仓库读取固定 Git 对象。默认目录为 `.runtime/release-upstream`，词典版本和许可见 `release/THIRD_PARTY.md`。安装包只包含公开词典，个人永久词表通过用户目录加载。
 
 识别使用 [Sherpa-ONNX 2.0.3](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.3) 和 [2023-02-16 小型中英双语 Zipformer](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/online-transducer/zipformer-transducer-models.html)。编码器和联合网络使用 INT8，解码器使用 FP32。构建时校验文件，运行时从 APK 内加载。标点模型来自 [Sherpa-ONNX 官方发布](https://github.com/k2-fsa/sherpa-onnx/releases/tag/punctuation-models)。将 `sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12-int8` 的 `model.int8.onnx` 保存为 `zh-en.int8.onnx`，将 `sherpa-onnx-online-punct-en-2024-08-06` 的 `model.int8.onnx` 和 `bpe.vocab` 保存为 `en.int8.onnx` 和 `en.vocab`，三个文件放入 `-PunctuationSource` 指定的目录。英文标点 API 名称里的 Online 指流式处理，推理在设备本机完成。词频表来自 Tatoeba 2026-11-28 的 [CC0 英文导出](https://downloads.tatoeba.org/exports/per_language/eng/)，源文件 SHA-256 记录在 `tools/build_trime_english.py`。

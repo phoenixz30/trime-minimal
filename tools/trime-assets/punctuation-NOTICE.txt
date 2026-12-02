@@ -1,0 +1,13 @@
+The bundled punctuation models are distributed under the Apache License 2.0.
+See LICENSE.txt in this directory.
+
+zh-en.int8.onnx: FunASR CT-Transformer by Alibaba Tongyi Lab.
+Original model: https://modelscope.cn/models/iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch/
+ONNX conversion: sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12-int8
+
+en.int8.onnx and en.vocab: Edge-Punct-Casing by frankyoujian.
+Original model: https://github.com/frankyoujian/Edge-Punct-Casing
+ONNX conversion: sherpa-onnx-online-punct-en-2024-08-06
+
+The exact ONNX files are distributed by Sherpa-ONNX:
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/punctuation-models
